@@ -1,0 +1,60 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d2440; color: #fff;
+  font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; user-select: none; }
+canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+[hidden] { display: none !important; }
+
+.squeeze { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); display: flex; gap: 28px; align-items: center;
+  padding: 18px 34px; border-radius: 28px; background: #0d2440e0; border: 5px solid #ffd21f; transition: opacity .3s; }
+.squeeze.gone { opacity: 0; }
+.squeeze svg { width: 150px; height: 120px; }
+.squeeze .trigger { transform-origin: 78px 40px; animation: squeeze 1.3s infinite ease-in-out; }
+@keyframes squeeze { 0%, 25%, 100% { transform: rotate(0) } 50%, 80% { transform: rotate(20deg) } }
+.key { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 18px; background: #fff; color: #0d2440;
+  font-size: 52px; font-weight: 900; box-shadow: 0 10px 0 #9fb2c6; animation: press 1.3s infinite; }
+@keyframes press { 0%, 25%, 100% { transform: none; box-shadow: 0 10px 0 #9fb2c6 } 50%, 80% { transform: translateY(9px); box-shadow: 0 1px 0 #9fb2c6 } }
+
+.badge { position: absolute; left: 50%; top: 9vh; text-align: center; opacity: 0; transform: translateX(-50%) scale(.6); }
+.badge.show { animation: badge 1.9s forwards; }
+.badge .icon { font-size: 92px; line-height: 1.1; filter: drop-shadow(0 6px 0 #0006); }
+.badge .label { font-size: 46px; font-weight: 900; -webkit-text-stroke: 9px #0d2440; paint-order: stroke fill; color: #ffd21f; white-space: nowrap; }
+@keyframes badge { 0% { opacity: 0; transform: translateX(-50%) scale(.5) } 12% { opacity: 1; transform: translateX(-50%) scale(1.1) }
+  20%, 75% { opacity: 1; transform: translateX(-50%) scale(1) } 100% { opacity: 0; transform: translateX(-50%) translateY(-30px) } }
+
+.boost { position: absolute; right: 32px; bottom: 30px; width: 210px; height: 30px; border-radius: 16px; background: #0d2440c0; border: 4px solid #fff; overflow: hidden; }
+.boost i { display: block; height: 100%; width: 100%; transform-origin: left; background: linear-gradient(90deg, #ff7a18, #ffd21f); }
+
+#hud.parked > :is(.squeeze, .badge, .boost, .score) { visibility: hidden; }
+.score { position: absolute; left: 32px; bottom: 26px; padding: 10px 20px; border-radius: 16px; background: #0d2440c0; border: 4px solid #fff;
+  font-size: 25px; font-weight: 900; line-height: 1.35; }
+.score div { display: flex; justify-content: space-between; gap: 22px; }
+.score b { color: #ffd21f; }
+.loading { position: absolute; inset: 0; display: grid; place-content: center; font-size: 130px; background: #0d2440; }
+
+#garage { position: absolute; inset: 0; pointer-events: none; }
+#garage .rows { position: absolute; right: 0; top: 0; bottom: 0; width: min(54vw, 780px); padding: 18px 18px 40px; overflow-y: auto; scrollbar-width: none;
+  background: linear-gradient(90deg, #0d244000, #0d2440d8 12%); pointer-events: auto; }
+.row { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 22px; }
+.row.here { background: #ffffff26; }
+.row > i { flex: none; width: 46px; font-size: 32px; text-align: center; font-style: normal; }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding: 5px; scrollbar-width: none; }
+.strip button { flex: none; display: grid; place-items: center; width: 104px; height: 80px; padding: 2px; border-radius: 18px; border: 5px solid transparent;
+  background: #dfe8f1; color: #0d2440; font: inherit; cursor: pointer; }
+.strip button img { width: 92px; height: 66px; object-fit: contain; }
+.strip button .big { font-size: 40px; line-height: 1.15; }
+.strip button small { font-size: 13px; font-weight: 800; }
+.strip button .swatch { width: 66px; height: 56px; border-radius: 14px; box-shadow: inset 0 9px 12px #ffffff80, inset 0 -9px 12px #0004; }
+.strip button.chosen { background: #ffd21f; }
+.strip button.on { border-color: #ff6a13; transform: scale(1.07); }
+#garage .drive { position: absolute; left: 5vw; bottom: 6vh; padding: 20px 52px; border-radius: 34px; border: 7px solid #fff; background: #17b648; color: #fff;
+  font: inherit; font-size: 50px; font-weight: 900; cursor: pointer; pointer-events: auto; }
+#garage .drive.on { border-color: #ffd21f; animation: throb .8s infinite alternate; }
+@keyframes throb { to { transform: scale(1.07); } }
+#remap { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; background: #0d2440f2; font-size: 34px; font-weight: 800; pointer-events: auto; }
+#remap .what { font-size: 110px; color: #ffd21f; }
+#remap small { font-size: 18px; opacity: .7; }
+#debug { position: absolute; left: 12px; top: 12px; margin: 0; padding: 10px 12px; border-radius: 8px; background: #000a; font: 12px/1.45 ui-monospace, monospace; white-space: pre; }
+.fail { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; font-size: 26px; background: #0d2440; }
+.fail button { font: inherit; padding: 16px 40px; border: 0; border-radius: 20px; background: #ffd21f; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .squeeze .trigger, .key { animation-duration: 3s; } #garage .drive.on { animation: none; } }

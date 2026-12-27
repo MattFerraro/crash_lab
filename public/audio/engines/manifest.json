@@ -1,0 +1,305 @@
+{
+  "license": "Loops rendered offline with Engine Simulator (https://github.com/ange-yaghi/engine-sim), Copyright 2022 AngeTheGreat (Ange Yaghi), used under the MIT License. Full license text: tools/engine-audio/LICENSE.engine-sim",
+  "engines": {
+    "v8": {
+      "idle": 700,
+      "redline": 5500,
+      "loops": [
+        {
+          "rpm": 700.0,
+          "load": "on",
+          "file": "v8-700-on.flac",
+          "gain": 0.699
+        },
+        {
+          "rpm": 700.0,
+          "load": "off",
+          "file": "v8-700-off.flac",
+          "gain": 0.362
+        },
+        {
+          "rpm": 1500.0,
+          "load": "on",
+          "file": "v8-1500-on.flac",
+          "gain": 0.554
+        },
+        {
+          "rpm": 1500.0,
+          "load": "off",
+          "file": "v8-1500-off.flac",
+          "gain": 0.26
+        },
+        {
+          "rpm": 2500.0,
+          "load": "on",
+          "file": "v8-2500-on.flac",
+          "gain": 0.475
+        },
+        {
+          "rpm": 2500.0,
+          "load": "off",
+          "file": "v8-2500-off.flac",
+          "gain": 0.248
+        },
+        {
+          "rpm": 3500.0,
+          "load": "on",
+          "file": "v8-3500-on.flac",
+          "gain": 0.61
+        },
+        {
+          "rpm": 3500.0,
+          "load": "off",
+          "file": "v8-3500-off.flac",
+          "gain": 0.271
+        },
+        {
+          "rpm": 4500.0,
+          "load": "on",
+          "file": "v8-4500-on.flac",
+          "gain": 0.4
+        },
+        {
+          "rpm": 4500.0,
+          "load": "off",
+          "file": "v8-4500-off.flac",
+          "gain": 0.206
+        },
+        {
+          "rpm": 5500.0,
+          "load": "on",
+          "file": "v8-5500-on.flac",
+          "gain": 0.349
+        },
+        {
+          "rpm": 5500.0,
+          "load": "off",
+          "file": "v8-5500-off.flac",
+          "gain": 0.215
+        }
+      ]
+    },
+    "v10": {
+      "idle": 1200,
+      "redline": 12500,
+      "loops": [
+        {
+          "rpm": 1200.0,
+          "load": "on",
+          "file": "v10-1200-on.flac",
+          "gain": 0.474
+        },
+        {
+          "rpm": 1200.0,
+          "load": "off",
+          "file": "v10-1200-off.flac",
+          "gain": 0.249
+        },
+        {
+          "rpm": 3000.0,
+          "load": "on",
+          "file": "v10-3000-on.flac",
+          "gain": 0.35
+        },
+        {
+          "rpm": 3000.0,
+          "load": "off",
+          "file": "v10-3000-off.flac",
+          "gain": 0.184
+        },
+        {
+          "rpm": 5000.0,
+          "load": "on",
+          "file": "v10-5000-on.flac",
+          "gain": 0.285
+        },
+        {
+          "rpm": 5000.0,
+          "load": "off",
+          "file": "v10-5000-off.flac",
+          "gain": 0.182
+        },
+        {
+          "rpm": 7000.0,
+          "load": "on",
+          "file": "v10-7000-on.flac",
+          "gain": 0.451
+        },
+        {
+          "rpm": 7000.0,
+          "load": "off",
+          "file": "v10-7000-off.flac",
+          "gain": 0.202
+        },
+        {
+          "rpm": 9000.0,
+          "load": "on",
+          "file": "v10-9000-on.flac",
+          "gain": 0.43
+        },
+        {
+          "rpm": 9000.0,
+          "load": "off",
+          "file": "v10-9000-off.flac",
+          "gain": 0.243
+        },
+        {
+          "rpm": 11000.0,
+          "load": "on",
+          "file": "v10-11000-on.flac",
+          "gain": 0.345
+        },
+        {
+          "rpm": 11000.0,
+          "load": "off",
+          "file": "v10-11000-off.flac",
+          "gain": 0.15
+        },
+        {
+          "rpm": 12500.0,
+          "load": "on",
+          "file": "v10-12500-on.flac",
+          "gain": 0.318
+        },
+        {
+          "rpm": 12500.0,
+          "load": "off",
+          "file": "v10-12500-off.flac",
+          "gain": 0.164
+        }
+      ]
+    },
+    "mower": {
+      "idle": 900,
+      "redline": 3800,
+      "loops": [
+        {
+          "rpm": 900.0,
+          "load": "on",
+          "file": "mower-900-on.flac",
+          "gain": 1.0
+        },
+        {
+          "rpm": 900.0,
+          "load": "off",
+          "file": "mower-900-off.flac",
+          "gain": 0.571
+        },
+        {
+          "rpm": 1600.0,
+          "load": "on",
+          "file": "mower-1600-on.flac",
+          "gain": 0.729
+        },
+        {
+          "rpm": 1600.0,
+          "load": "off",
+          "file": "mower-1600-off.flac",
+          "gain": 0.331
+        },
+        {
+          "rpm": 2400.0,
+          "load": "on",
+          "file": "mower-2400-on.flac",
+          "gain": 0.535
+        },
+        {
+          "rpm": 2400.0,
+          "load": "off",
+          "file": "mower-2400-off.flac",
+          "gain": 0.33
+        },
+        {
+          "rpm": 3200.0,
+          "load": "on",
+          "file": "mower-3200-on.flac",
+          "gain": 0.436
+        },
+        {
+          "rpm": 3200.0,
+          "load": "off",
+          "file": "mower-3200-off.flac",
+          "gain": 0.299
+        },
+        {
+          "rpm": 3800.0,
+          "load": "on",
+          "file": "mower-3800-on.flac",
+          "gain": 0.386
+        },
+        {
+          "rpm": 3800.0,
+          "load": "off",
+          "file": "mower-3800-off.flac",
+          "gain": 0.254
+        }
+      ]
+    },
+    "diesel": {
+      "idle": 500,
+      "redline": 2300,
+      "loops": [
+        {
+          "rpm": 500.0,
+          "load": "on",
+          "file": "diesel-500-on.flac",
+          "gain": 0.663
+        },
+        {
+          "rpm": 500.0,
+          "load": "off",
+          "file": "diesel-500-off.flac",
+          "gain": 0.29
+        },
+        {
+          "rpm": 900.0,
+          "load": "on",
+          "file": "diesel-900-on.flac",
+          "gain": 0.474
+        },
+        {
+          "rpm": 900.0,
+          "load": "off",
+          "file": "diesel-900-off.flac",
+          "gain": 0.241
+        },
+        {
+          "rpm": 1300.0,
+          "load": "on",
+          "file": "diesel-1300-on.flac",
+          "gain": 0.441
+        },
+        {
+          "rpm": 1300.0,
+          "load": "off",
+          "file": "diesel-1300-off.flac",
+          "gain": 0.283
+        },
+        {
+          "rpm": 1800.0,
+          "load": "on",
+          "file": "diesel-1800-on.flac",
+          "gain": 0.391
+        },
+        {
+          "rpm": 1800.0,
+          "load": "off",
+          "file": "diesel-1800-off.flac",
+          "gain": 0.218
+        },
+        {
+          "rpm": 2300.0,
+          "load": "on",
+          "file": "diesel-2300-on.flac",
+          "gain": 0.399
+        },
+        {
+          "rpm": 2300.0,
+          "load": "off",
+          "file": "diesel-2300-off.flac",
+          "gain": 0.198
+        }
+      ]
+    }
+  }
+}

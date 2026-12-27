@@ -1,0 +1,4 @@
+import "engine_sim.mr"
+import "../engines/chevrolet/chev_truck_454.mr"
+
+set_engine(chev_truck_454())
