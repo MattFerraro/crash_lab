@@ -3,7 +3,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { Actions } from '../input/actions';
 import { loopPoint } from './arena';
 import {
-  AIR, BLAST, BOOST, DT, GRAVITY, GROUPS, RECOVERY, STRIP, type Vec3, type VehiclePreset,
+  AIR, type AirStyle, BLAST, BOOST, DT, GRAVITY, GROUPS, LAUNCH, RECOVERY, STRIP, type Vec3, type VehiclePreset,
 } from './data';
 import type { Emit } from './events';
 import type { Level } from './level';
@@ -38,6 +38,7 @@ export class Vehicle {
   boosting = false;
   airTime = 0;
   wrecked = false;
+  airStyle: AirStyle;
   /** Bumped on every teleport so the camera knows to cut. */
   spawnCount = 0;
 
@@ -48,6 +49,9 @@ export class Vehicle {
   private airJumps = 1;
   private restTime = 0;
   private jammed = 0;
+  /** Where the car last made progress, and how long it has been trying since. */
+  private readonly anchor = new Vector3();
+  private trying = 0;
   /** Seconds of continuous throttle, for engines that wake up late. */
   private spool = 0;
   private reversing = false;
@@ -73,6 +77,7 @@ export class Vehicle {
   private readonly m = new Matrix4();
 
   constructor(private readonly world: RAPIER.World, readonly preset: VehiclePreset, private readonly level: Level, private readonly emit: Emit) {
+    this.airStyle = level.air;
     const { mass, hull, cabin, wheel, suspension } = preset;
     this.rideHeight = suspension.rest - suspension.sag + wheel.radius - wheel.mountY;
     this.body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCcdEnabled(true).setCanSleep(false).setGravityScale(0));
@@ -131,6 +136,11 @@ export class Vehicle {
       return;
     }
     if (input.rescue) { this.recover(); return; }
+
+    // Whatever has gone wrong, two and a half seconds of gas without moving is enough.
+    if (this.anchor.distanceTo(this.pose.pos) > 2) { this.anchor.copy(this.pose.pos); this.trying = 0; }
+    if (input.throttle > 0.5 && input.brake < 0.1) this.trying += DT;
+    if (this.trying > 2.5) { this.recover(); return; }
 
     this.refresh();
     if (this.guide || this.enterLoop()) { this.updateBoost(input); this.rideLoop(input); return; }
@@ -239,8 +249,9 @@ export class Vehicle {
     }
     // Walls: the engine fades out as they steepen, and the climb is capped.
     if (accel > 0) accel *= clamp(this.normal.y * 1.3, 0.1, 1);
-    if (this.normal.y < 0.6 && this.velocity.y > this.preset.maxClimb) {
-      accel = (-0.3 * v * (1 - this.preset.maxClimb / this.velocity.y)) / DT / traction;
+    const climb = this.level.maxClimb ?? this.preset.maxClimb;
+    if (this.normal.y < 0.6 && this.velocity.y > climb) {
+      accel = (-0.3 * v * (1 - climb / this.velocity.y)) / DT / traction;
     }
     if (input.handbrake) accel -= Math.sign(v) * Math.min(9, Math.abs(v) / DT);
 
@@ -325,8 +336,10 @@ export class Vehicle {
     const local = this.spin.copy(this.body.angvel()).applyQuaternion(this.q.copy(this.pose.rot).invert());
     const ready = this.airTime > AIR.controlDelay;
     const pitch = ready ? input.pitch : 0, roll = ready ? input.steer : 0;
-    const held = Math.hypot(pitch, roll) > 0.15;
-    if (held) {
+    const held = Math.hypot(pitch, roll) > 0.15, launch = this.airStyle === 'launch';
+    let settle = !held;
+    if (launch) settle = this.coastSpin(local, pitch, roll, before);
+    else if (held) {
       const f = approach(AIR.spinResponse);
       local.x += (-pitch * AIR.spinRate - local.x) * f;
       local.z += (-roll * AIR.spinRate - local.z) * f;
@@ -334,10 +347,26 @@ export class Vehicle {
     } else {
       local.multiplyScalar(1 - approach(AIR.releaseDamping));
     }
-    this.stunts.air(local.x, local.z, this.emit);
+    this.stunts.air(local.x, local.y, local.z, this.emit);
     this.spin.copy(local).applyQuaternion(this.pose.rot);
-    if (!held) this.alignToLanding();
+    if (settle) this.alignToLanding();
     this.body.setAngvel(this.spin, true);
+  }
+
+  /** Launch style. Returns whether the car is calm enough to be levelled for landing. */
+  private coastSpin(local: Vector3, pitch: number, roll: number, airTime: number): boolean {
+    if (airTime <= 0.1 && this.airTime > 0.1) {
+      local.multiplyScalar(LAUNCH.kick);
+      if (local.length() > LAUNCH.maxSpin) local.setLength(LAUNCH.maxSpin);
+    }
+    local.x -= pitch * LAUNCH.nudge * DT;
+    local.z -= roll * LAUNCH.nudge * DT;
+    const rate = local.length(), nudged = Math.hypot(pitch, roll) > 0.15;
+    if (!nudged) {
+      const calm = clamp((LAUNCH.wild - rate) / (LAUNCH.wild - LAUNCH.calm), 0, 1);
+      local.multiplyScalar(1 - approach(LAUNCH.fade * calm));
+    }
+    return !nudged && rate < LAUNCH.calm;
   }
 
   private alignToLanding(): void {
@@ -428,7 +457,8 @@ export class Vehicle {
   }
 
   private updateRollover(): void {
-    const stuck = this.grounded === 0 && this.toppled;
+    // On its side or roof, or beached with no wheel touching.
+    const stuck = this.grounded === 0 && (this.toppled || this.speed < 1);
     this.rollover = stuck ? this.rollover + DT : 0;
     if (this.rollover < RECOVERY.rolloverDelay) return;
     this.rollover = 0;
@@ -484,6 +514,7 @@ export class Vehicle {
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.velocity.copy(this.body.linvel());
     this.wrecked = false;
+    this.trying = 0;
     this.guide = null;
     this.airTime = this.fall = this.rollover = this.steerAngle = 0;
     this.stunts.reset();

@@ -6,7 +6,7 @@ export type SimEvent =
   | { type: 'jump'; air: boolean }
   | { type: 'land'; airtime: number; clean: boolean; impact: number }
   | { type: 'flight'; airtime: number }
-  | { type: 'stunt'; kind: 'flip' | 'roll'; count: number }
+  | { type: 'stunt'; kind: 'flip' | 'roll' | 'spin'; count: number }
   | { type: 'glass'; at: Vec3; velocity: Vec3 }
   | { type: 'pin'; down: number; total: number }
   | { type: 'impact'; at: Vec3; strength: number; what: 'pin' | 'prop' | 'vehicle' }

@@ -5,7 +5,7 @@ import { STUNT } from './stunt';
 
 const STADIUM: Level = {
   id: 'stadium', start: { x: ARENA.start.x, y: 0, z: ARENA.start.z, yaw: 0 },
-  strips: STRIPS, groups: GROUP_SPECS, bowling: true, loop: LOOP, halfpipe: HALFPIPE,
+  strips: STRIPS, groups: GROUP_SPECS, air: 'free', bowling: true, loop: LOOP, halfpipe: HALFPIPE,
   inside: insideArena, badSpawn, build: buildArena,
 };
 export const LEVELS: Record<LevelId, Level> = { stadium: STADIUM, stunt: STUNT };

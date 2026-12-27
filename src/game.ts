@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GameAudio } from './audio/audio';
 import { Input, REMAP_STEPS, type PadMap } from './input/input';
-import { DT } from './sim/data';
+import { DT, type AirStyle } from './sim/data';
 import type { SimEvent } from './sim/events';
 import { OPTIONS, type Loadout } from './sim/garage';
 import type { LevelId } from './sim/level';
@@ -69,8 +69,12 @@ export class Game {
       loadout: () => save.loadout, level: () => save.level,
       setLoadout: (l) => this.fit(l), setLevel: (id) => void this.travel(id), drive: () => this.setPaused(false), testHorn: () => audio.testHorn(),
       actions: [
-        { icon: () => '🎲', label: () => 'Surprise!', run: () => this.dice() },
+        { icon: () => '🎁', label: () => 'Surprise!', run: () => this.dice() },
         { icon: () => '↩️', label: () => 'Undo', run: () => this.undoLast() },
+        {
+          icon: () => (this.airStyle === 'free' ? '🕹️' : '🌪️'), label: () => (this.airStyle === 'free' ? 'Free spin' : 'Launch spin'),
+          run: () => { save.air[save.level] = this.session.sim.vehicle.airStyle = this.airStyle === 'free' ? 'launch' : 'free'; keep(); },
+        },
         { icon: () => '🏁', label: () => 'To start', run: () => { this.session.sim.vehicle.toStart(); this.setPaused(false); } },
         { icon: () => '🧱', label: () => 'Rebuild', run: () => { this.session.sim.rebuildAll(); this.setPaused(false); } },
         { icon: () => (save.muted ? '🔇' : '🔊'), label: () => (save.muted ? 'Sound off' : 'Sound on'), run: () => { save.muted = !save.muted; audio.setMuted(save.muted); keep(); } },
@@ -100,6 +104,7 @@ export class Game {
 
   private async open(level: LevelId): Promise<Session> {
     const sim = await Sim.create(level, this.save.loadout);
+    sim.vehicle.airStyle = this.save.air[level] ?? sim.level.air;
     const world: World = level === 'stunt' ? new ParkStage(this.renderer) : new Stage(this.renderer);
     const particles = new Particles(world.scene), smoke = new Smoke(world.scene);
     const props = new PropsView(world.scene, sim, particles, smoke);
@@ -151,6 +156,7 @@ export class Game {
     this.audio.setHorn(next.horn);
     this.audio.rev();
   }
+  private get airStyle(): AirStyle { return this.session?.sim.vehicle.airStyle ?? 'free'; }
   private undoLast(): void {
     const l = this.undo.pop();
     if (l) this.fit(l, false);
@@ -264,7 +270,7 @@ export class Game {
         break;
       case 'stunt':
         best('spins', e.count);
-        this.hud.award(e.kind === 'flip' ? '🤸' : '🌀', `${e.count > 1 ? `${e.count}× ` : ''}${e.kind === 'flip' ? 'FLIP!' : 'ROLL!'}`);
+        this.hud.award({ flip: '🤸', roll: '🌀', spin: '🚁' }[e.kind], `${e.count > 1 ? `${e.count}× ` : ''}${e.kind.toUpperCase()}!`);
         world.excite();
         break;
       case 'land':

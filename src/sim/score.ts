@@ -10,7 +10,7 @@ export class ScoreKeeper {
   /** Returns the points just banked, if any. */
   on(e: SimEvent): number {
     switch (e.type) {
-      case 'stunt': this.pending += e.kind === 'flip' ? 30 : 20; this.kinds.add(e.kind); return 0;
+      case 'stunt': this.pending += e.kind === 'flip' ? 30 : e.kind === 'roll' ? 20 : 15; this.kinds.add(e.kind); return 0;
       case 'land': {
         const points = Math.round((this.pending + Math.max(0, e.airtime - 1) * 8) * Math.max(1, this.kinds.size));
         this.clear();

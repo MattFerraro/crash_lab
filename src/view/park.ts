@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { deckRect, KEYS, PARK, PIECES, roadAt, SLABS, SLIDES, SPIKES, type Piece } from '../sim/stunt';
+import { deckRect, KEYS, PARK, PIECES, roadAt, SCALE, SLABS, SLIDES, SPIKES, type Piece } from '../sim/stunt';
 import { geometry } from './attractions';
 import { canvasTexture, FollowLight, type World } from './world';
 
+/** One real metre, in plan units: for details that should not grow with the park. */
+const M = 1 / SCALE;
 const { halfX: W, halfZ: D, deck, rim } = PARK;
 
 /** Deterministic noise, so the place looks the same every time. */
@@ -42,6 +44,8 @@ const repeat = (t: THREE.Texture) => { t.wrapS = t.wrapT = THREE.RepeatWrapping;
 
 export class ParkStage implements World {
   readonly scene = new THREE.Scene();
+  /** Built in the same plan units as the simulation's layout, then blown up as one. */
+  private readonly plan = new THREE.Group();
   private readonly moon: FollowLight;
   private readonly flags: THREE.Mesh[] = [];
   private readonly beacons: THREE.MeshBasicMaterial;
@@ -51,10 +55,12 @@ export class ParkStage implements World {
   constructor(renderer: THREE.WebGLRenderer) {
     const { scene } = this;
     scene.background = new THREE.Color(0x010104);
-    scene.fog = new THREE.Fog(0x020207, 170, 620);
+    scene.fog = new THREE.Fog(0x020207, 280, 1150);
     this.environment(renderer);
     scene.add(new THREE.HemisphereLight(0xdfe4ff, 0x6a6580, 1.5));
     this.moon = new FollowLight(scene, 0xffffff, 2.1, new THREE.Vector3(-40, 120, 50));
+    this.plan.scale.setScalar(SCALE);
+    scene.add(this.plan);
     this.stars();
     this.floors();
     this.pieces();
@@ -106,10 +112,10 @@ export class ParkStage implements World {
   private sheet(x0: number, x1: number, z0: number, z1: number, y: number, tile: number, material: THREE.Material): THREE.Mesh {
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, y, (z0 + z1) / 2);
     const p = g.getAttribute('position'), uv = g.getAttribute('uv');
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / tile, -p.getZ(i) / tile);
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (tile * M), -p.getZ(i) / (tile * M));
     const m = new THREE.Mesh(g, material);
     m.receiveShadow = true;
-    this.scene.add(m);
+    this.plan.add(m);
     return m;
   }
 
@@ -149,18 +155,18 @@ export class ParkStage implements World {
     for (const s of [SLABS.deckWest, SLABS.deckEast, SLABS.railNorth, SLABS.railSouth]) {
       const rail = s.y0 > 0, g = new THREE.BoxGeometry(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0), uv = g.getAttribute('uv');
       const n = g.getAttribute('normal');
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (Math.abs(n.getX(i)) > 0.5 ? s.z1 - s.z0 : s.x1 - s.x0)) / 14, (uv.getY(i) * (s.y1 - s.y0)) / 14);
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (Math.abs(n.getX(i)) > 0.5 ? s.z1 - s.z0 : s.x1 - s.x0)) / (14 * M), (uv.getY(i) * (s.y1 - s.y0)) / (14 * M));
       const m = new THREE.Mesh(g, rail ? new THREE.MeshStandardMaterial({ color: 0xff1408, roughness: 0.4 }) : stone);
       // Stone stops short of the tiles laid over it, or the two would flicker at a distance.
       m.position.set((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2 - (rail ? 0 : 0.3), (s.z0 + s.z1) / 2);
       m.receiveShadow = true;
-      this.scene.add(m);
+      this.plan.add(m);
     }
     const lintel = new THREE.MeshStandardMaterial({ color: 0x8f86d8, roughness: 0.5 });
     for (const z of [deck.south, deck.north]) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(PARK.cave.east - PARK.cave.west, 0.9, 0.5), lintel);
       m.position.set((PARK.cave.east + PARK.cave.west) / 2, deck.y - 0.44, z);
-      this.scene.add(m);
+      this.plan.add(m);
     }
 
     // Embossed floor letters.
@@ -174,7 +180,7 @@ export class ParkStage implements World {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.4 }));
       m.position.set(x + i * 12, y + 0.03, z);
       m.receiveShadow = true;
-      this.scene.add(m);
+      this.plan.add(m);
     });
     letters('CRASH', -138, 162, 0);
     letters('STUNT', -114, -42, 0);
@@ -193,11 +199,11 @@ export class ParkStage implements World {
     const color = new THREE.Color(), n = new THREE.Vector3();
     const flats: THREE.BufferGeometry[][] = [[], [], []]; // south floor, deck, north floor
     for (const piece of PIECES) {
-      let g = geometry(piece.mesh);
+      let g = geometry(piece.mesh).scale(M, M, M); // pieces arrive in metres
       if (piece.look !== 'flat') {
         g.computeVertexNormals();
         const p = g.getAttribute('position'), uv = new Float32Array(p.count * 2);
-        for (let i = 0; i < p.count; i++) uv.set([p.getX(i) / 22 + p.getY(i) / 40, p.getZ(i) / 22 + p.getY(i) / 40], i * 2);
+        for (let i = 0; i < p.count; i++) uv.set([(p.getX(i) / 22 + p.getY(i) / 40) * SCALE, (p.getZ(i) / 22 + p.getY(i) / 40) * SCALE], i * 2);
         g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         this.add(g, looks[piece.look], piece.look === 'rock');
         continue;
@@ -219,12 +225,12 @@ export class ParkStage implements World {
     for (const zone of flats) this.add(mergeGeometries(zone), looks.flat, true);
 
     // Red dashes round the rim road.
-    const quads: number[] = [], w = 0.8, X = W - 13, Z = D - 13;
+    const quads: number[] = [], w = 0.45, X = W - 13, Z = D - 13;
     const quad = (a: number[], b: number[], c: number[], d: number[]) => quads.push(...a, ...b, ...c, ...a, ...c, ...d);
     const lift = (z: number) => roadAt(z) + 0.06;
     for (const s of [-1, 1]) {
-      for (let z = -Z + 4; z < Z - 4; z += 9) quad([s * X - w, lift(z), z], [s * X - w, lift(z + 3.5), z + 3.5], [s * X + w, lift(z + 3.5), z + 3.5], [s * X + w, lift(z), z]);
-      for (let x = -X + 4; x < X - 4; x += 9) quad([x, lift(Z), s * Z - w], [x, lift(Z), s * Z + w], [x + 3.5, lift(Z), s * Z + w], [x + 3.5, lift(Z), s * Z - w]);
+      for (let z = -Z + 4; z < Z - 4; z += 5.5) quad([s * X - w, lift(z), z], [s * X - w, lift(z + 2.2), z + 2.2], [s * X + w, lift(z + 2.2), z + 2.2], [s * X + w, lift(z), z]);
+      for (let x = -X + 4; x < X - 4; x += 5.5) quad([x, lift(Z), s * Z - w], [x, lift(Z), s * Z + w], [x + 2.2, lift(Z), s * Z + w], [x + 2.2, lift(Z), s * Z - w]);
     }
     const dash = new THREE.BufferGeometry();
     dash.setAttribute('position', new THREE.Float32BufferAttribute(quads, 3));
@@ -235,7 +241,7 @@ export class ParkStage implements World {
     const mesh = new THREE.Mesh(g, m);
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
-    this.scene.add(mesh);
+    this.plan.add(mesh);
   }
 
   private walls(): void {
@@ -251,11 +257,11 @@ export class ParkStage implements World {
     const high = 40;
     const wall = (len: number, x: number, z: number, ry: number) => {
       const t = map.clone();
-      t.repeat.set(len / 14, high / 10);
+      t.repeat.set(len / (14 * M), high / (10 * M));
       const m = new THREE.Mesh(new THREE.PlaneGeometry(len, high), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, metalness: 0.2 }));
       m.position.set(x, high / 2, z);
       m.rotation.y = ry;
-      this.scene.add(m);
+      this.plan.add(m);
     };
     wall(D * 2, -W, 0, Math.PI / 2);
     wall(D * 2, W, 0, -Math.PI / 2);
@@ -264,14 +270,14 @@ export class ParkStage implements World {
   }
 
   private spikes(): void {
-    const rnd = random(33), rows = 26, mesh = new THREE.InstancedMesh(new THREE.ConeGeometry(0.55, 2.4, 4).translate(0, 1, 0), new THREE.MeshStandardMaterial({ color: 0xffa6dc, roughness: 0.3, emissive: 0x501038 }), rows * 4);
+    const rnd = random(33), rows = 50, mesh = new THREE.InstancedMesh(new THREE.ConeGeometry(0.55 * M, 2.6 * M, 4).translate(0, 1.1 * M, 0), new THREE.MeshStandardMaterial({ color: 0xffa6dc, roughness: 0.3, emissive: 0x501038 }), rows * 7);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    for (let i = 0; i < rows * 4; i++) {
-      const x = SPIKES.x0 + 2 + ((Math.floor(i / 4) + rnd() * 0.6) * (SPIKES.x1 - SPIKES.x0 - 4)) / rows, z = SPIKES.z + ((i % 4) - 1.5) * 2.3 + rnd() - 0.5;
+    for (let i = 0; i < rows * 7; i++) {
+      const x = SPIKES.x0 + 2 + ((Math.floor(i / 7) + rnd() * 0.6) * (SPIKES.x1 - SPIKES.x0 - 4)) / rows, z = SPIKES.z + ((i % 7) - 3) * 1.35 + (rnd() - 0.5) * 0.7;
       mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, deck.y, z), q.setFromEuler(e.set((rnd() - 0.5) * 0.9, rnd() * 3, (rnd() - 0.5) * 0.9)), new THREE.Vector3(1, 0.7 + rnd() * 0.5, 1)));
     }
     mesh.castShadow = true;
-    this.scene.add(mesh);
+    this.plan.add(mesh);
   }
 
   /** Flag gates over the slides, and a soft column of light over each key. */
@@ -279,16 +285,16 @@ export class ParkStage implements World {
     const pole = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
     for (const [slide, color] of [[SLIDES.yellow, 0xff1010], [SLIDES.orange, 0x1a30ff]] as const) for (const s of [-1, 1]) {
       const z = slide.z + (slide.z === deck.south ? -1 : 1);
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 7, 10), pole);
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * M, 0.22 * M, 7, 10), pole);
       p.position.set(slide.x + s * 9, deck.y + 3.5, z);
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6).translate(1.3, 0, 0), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.35 }));
-      f.position.set(slide.x + s * 9, deck.y + 6.1, z);
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(3.4 * M, 2 * M).translate(1.7 * M, 0, 0), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.35 }));
+      f.position.set(slide.x + s * 9, deck.y + 6.4, z);
       this.flags.push(f);
-      this.scene.add(p, f);
+      this.plan.add(p, f);
     }
     const beam = new THREE.CylinderGeometry(1.6, 1.6, 26, 16, 1, true);
     const beams = new THREE.InstancedMesh(beam, this.beacons, KEYS.length);
     KEYS.forEach((k, i) => beams.setMatrixAt(i, new THREE.Matrix4().makeTranslation(k.x, k.y + 14, k.z)));
-    this.scene.add(beams);
+    this.plan.add(beams);
   }
 }

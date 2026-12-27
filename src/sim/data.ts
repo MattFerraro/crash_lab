@@ -135,6 +135,19 @@ export const AIR = {
   /** Beyond this tilt the assist gives up, so a roof landing stays a roof landing. */
   landingMaxTilt: 1.75,
 };
+/**
+ * free: the stick spins the car at will and letting go settles it.
+ * launch: you keep the rotation you left the ramp with, and the stick only nudges it.
+ */
+export type AirStyle = 'free' | 'launch';
+export const LAUNCH = {
+  /** Rotation is exaggerated once, at takeoff, so a clipped corner really throws the car. */
+  kick: 1.7, maxSpin: 7.5,
+  /** Slower than `calm` fades away, so straight jumps fly flat. Faster than `wild` never fades. */
+  calm: 0.9, wild: 1.6, fade: 4,
+  /** Stick authority, rad/s². */
+  nudge: 2.2,
+};
 export const BOOST = { recharge: 1 / 3 };
 export const RECOVERY = {
   roofImpact: 9, wreckTime: 1.5, immunity: 2, rolloverDelay: 0.8, respawnSpeed: 10,
@@ -161,7 +174,7 @@ export const PROPS: Record<PropKind, PropSpec> = {
   bigTire: { half: [1.3, 3, 3], mass: 700, reaction: 'release', threshold: 4 },
   latch: { half: [0.5, 1.6, 0.5], mass: 60, reaction: 'latch', threshold: 2 },
   star: { half: [1.5, 1.5, 1.5], mass: 1, reaction: 'pop', threshold: 0 },
-  key: { half: [2.2, 2.2, 2.2], mass: 1, reaction: 'pop', threshold: 0 },
+  key: { half: [3.6, 3.6, 3.6], mass: 1, reaction: 'pop', threshold: 0 },
 };
 /** Crushed vehicles keep this fraction of their height. */
 export const CRUSH = 0.42;

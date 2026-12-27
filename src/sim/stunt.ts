@@ -9,6 +9,11 @@ import type { Level } from './level';
  * part is a see-through grid over a rock cave, and a dashed road round the rim that climbs to the
  * upper storey. Geometry, textures and names here are our own.
  */
+/**
+ * Everything below is drawn in plan units and blown up by this at the end, heights included.
+ * By the original's speedometer its long straight is about 480 m; ours is 262 plan units.
+ */
+export const SCALE = 1.8;
 export const PARK = {
   halfX: 220, halfZ: 240,
   deck: { y: 14, south: 110, north: -20 },
@@ -142,7 +147,7 @@ const BARS = [COLOR.red, COLOR.blue, COLOR.orange, COLOR.green, COLOR.yellow, CO
 
 const rock = (x: number, z: number) => 2.1 + 1.3 * Math.sin(x * 0.11 + z * 0.05) + 1.1 * Math.sin(z * 0.13 - x * 0.04) + 0.5 * Math.sin(x * 0.31) * Math.sin(z * 0.27);
 
-export const PIECES: Piece[] = [
+const PLAN: Piece[] = [
   ...rimPieces(),
   // Cave floor, spilling a little way out of both mouths.
   { mesh: grid(cave.west, cave.east, 42, deck.north - 38, deck.south + 38, 74, (x, z, u) => 0.02 + Math.max(0, rock(x, z) + 2 * (2 * u - 1) ** 6)
@@ -174,8 +179,8 @@ export const PIECES: Piece[] = [
   { mesh: mound(MOUNTAIN.x, MOUNTAIN.z, 0, Array.from({ length: 11 }, (_, i): [number, number] => {
     const t = i / 10;
     return [MOUNTAIN.radius + (MOUNTAIN.top - MOUNTAIN.radius) * t, 0.02 + MOUNTAIN.height * t ** 1.45];
-  }), 44, 0.07), look: 'rock', color: 0xffffff },
-  { mesh: mound(MOUNTAIN.x, MOUNTAIN.z, MOUNTAIN.height, [[MOUNTAIN.top, 0.02], [MOUNTAIN.top - 2.5, -0.5], [MOUNTAIN.top * 0.6, -0.9], [0.01, -0.6]], 44, 0.07), look: 'grass', color: 0xffffff },
+  }), 72, 0.07), look: 'rock', color: 0xffffff },
+  { mesh: mound(MOUNTAIN.x, MOUNTAIN.z, MOUNTAIN.height, [[MOUNTAIN.top, 0.02], [MOUNTAIN.top - 2.5, -0.5], [MOUNTAIN.top * 0.6, -0.9], [0.01, -0.6]], 72, 0.07), look: 'grass', color: 0xffffff },
   slide(SLIDES.yellow.x, deck.north, -1, COLOR.yellow),
   { mesh: halfpipeMesh(MAGENTA_PIPE), look: 'flat', color: COLOR.magenta, side: COLOR.grey },
   ramp('quarter', 62, -178, 0, 'north', 84, 13, 85, COLOR.green),
@@ -186,6 +191,9 @@ export const PIECES: Piece[] = [
   ...pyramid(-92, -186, 0, 16, 5, 7, COLOR.blue, COLOR.lilac),
   peaks(-36, -200, 0, 14, 8, 5, 2, 1, COLOR.red),
 ];
+
+/** In world metres, like everything exported to the physics. */
+export const PIECES: Piece[] = PLAN.map((p) => ({ ...p, mesh: { ...p.mesh, vertices: p.mesh.vertices.map((v) => v * SCALE) } }));
 
 /** Solid blocks: storey, cave roof, spike rails. */
 export const SLABS = {
@@ -206,7 +214,7 @@ export const KEYS: Placed[] = [
 const RIM_COUNT = rimPieces().length;
 /** Keep-out boxes for respawns, around everything that is not flat floor. */
 const RECTS: [number, number, number, number][] = [
-  ...PIECES.slice(RIM_COUNT).map(({ mesh }): [number, number, number, number] => {
+  ...PLAN.slice(RIM_COUNT).map(({ mesh }): [number, number, number, number] => {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (let i = 0; i < mesh.vertices.length; i += 3) {
       x0 = Math.min(x0, mesh.vertices[i]!); x1 = Math.max(x1, mesh.vertices[i]!);
@@ -221,28 +229,33 @@ const RECTS: [number, number, number, number][] = [
 
 export const STUNT: Level = {
   id: 'stunt',
-  start: { x: -172, y: 0, z: 172, yaw: -Math.PI / 2 },
+  start: { x: -172 * SCALE, y: 0, z: 172 * SCALE, yaw: -Math.PI / 2 },
   strips: [
-    { x: 4, z: SPIKES.z, yaw: -Math.PI / 2, width: 13, length: 42 + 19, speed: 33, boostSpeed: 35, accel: 16 },
-    { x: 60, z: 178, yaw: -Math.PI / 2, width: 18, length: 30 + rampLength(FOOTPRINTS.find((r) => r.id === 'kicker')!), speed: 32, boostSpeed: 34, accel: 14 },
-  ],
-  groups: [{ id: 'keys', keep: true, props: KEYS }],
-  bowling: false, loop: null, halfpipe: MAGENTA_PIPE,
-  hazards: [{ x0: SPIKES.x0 + 1, x1: SPIKES.x1 - 1, z0: SPIKES.z - SPIKES.half, z1: SPIKES.z + SPIKES.half, y0: deck.y - 0.5, y1: deck.y + 2.2 }],
-  inside: (x, z, margin) => Math.abs(x) < W - margin && Math.abs(z) < D - margin,
-  badSpawn: (x, z) => Math.abs(x) > INNER_X - 4 || Math.abs(z) > INNER_Z - 4 || RECTS.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1),
+    { x: 4, z: SPIKES.z, yaw: -Math.PI / 2, width: 13, length: 42 + 19, speed: 43, boostSpeed: 45, accel: 24 },
+    { x: 60, z: 178, yaw: -Math.PI / 2, width: 18, length: 30 + rampLength(FOOTPRINTS.find((r) => r.id === 'kicker')!), speed: 42, boostSpeed: 45, accel: 20 },
+  ].map((s) => ({ ...s, x: s.x * SCALE, z: s.z * SCALE, width: s.width * SCALE, length: s.length * SCALE })),
+  groups: [{ id: 'keys', keep: true, props: KEYS.map((k) => ({ ...k, x: k.x * SCALE, y: k.y * SCALE, z: k.z * SCALE })) }],
+  air: 'launch', bowling: false, loop: null, maxClimb: 27,
+  halfpipe: Object.fromEntries(Object.entries(MAGENTA_PIPE).map(([k, v]) => [k, v * SCALE])) as typeof MAGENTA_PIPE,
+  hazards: [{ x0: SPIKES.x0 + 1, x1: SPIKES.x1 - 1, z0: SPIKES.z - SPIKES.half, z1: SPIKES.z + SPIKES.half, y0: deck.y - 0.5, y1: deck.y + 1.4 }]
+    .map((h) => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, v * SCALE])) as typeof h),
+  inside: (x, z, margin) => Math.abs(x) < W * SCALE - margin && Math.abs(z) < D * SCALE - margin,
+  badSpawn: (wx, wz) => {
+    const x = wx / SCALE, z = wz / SCALE;
+    return Math.abs(x) > INNER_X - 4 || Math.abs(z) > INNER_Z - 4 || RECTS.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
+  },
   build(world) {
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     const add = (d: RAPIER.ColliderDesc, group = GROUPS.static, friction = 0.2) => world.createCollider(d.setCollisionGroups(group).setFriction(friction), body);
-    add(RAPIER.ColliderDesc.cuboid(W + 40, 5, D + 40).setTranslation(0, -5, 0), GROUPS.static, 0.6);
+    add(RAPIER.ColliderDesc.cuboid(W * SCALE + 40, 5, D * SCALE + 40).setTranslation(0, -5, 0), GROUPS.static, 0.6);
     for (const { mesh } of PIECES) add(RAPIER.ColliderDesc.trimesh(mesh.vertices, mesh.indices));
     for (const s of Object.values(SLABS)) {
-      add(RAPIER.ColliderDesc.cuboid((s.x1 - s.x0) / 2, (s.y1 - s.y0) / 2, (s.z1 - s.z0) / 2)
-        .setTranslation((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2));
+      add(RAPIER.ColliderDesc.cuboid((s.x1 - s.x0) * SCALE / 2, (s.y1 - s.y0) * SCALE / 2, (s.z1 - s.z0) * SCALE / 2)
+        .setTranslation((s.x0 + s.x1) * SCALE / 2, (s.y0 + s.y1) * SCALE / 2, (s.z0 + s.z1) * SCALE / 2));
     }
     for (const s of [-1, 1]) {
-      add(RAPIER.ColliderDesc.cuboid(3, 80, D + 6).setTranslation(s * (W + 3), 78, 0), GROUPS.wall, 0.05);
-      add(RAPIER.ColliderDesc.cuboid(W + 6, 80, 3).setTranslation(0, 78, s * (D + 3)), GROUPS.wall, 0.05);
+      add(RAPIER.ColliderDesc.cuboid(3, 120, D * SCALE + 6).setTranslation(s * (W * SCALE + 3), 118, 0), GROUPS.wall, 0.05);
+      add(RAPIER.ColliderDesc.cuboid(W * SCALE + 6, 120, 3).setTranslation(0, 118, s * (D * SCALE + 3)), GROUPS.wall, 0.05);
     }
   },
 };

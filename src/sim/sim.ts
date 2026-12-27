@@ -59,6 +59,7 @@ export class Sim {
     const spawns = old.spawnCount;
     old.dispose();
     this.vehicle = new Vehicle(this.world, presetFor(loadout), this.level, this.emit);
+    this.vehicle.airStyle = old.airStyle;
     this.vehicle.place(at.x, at.z, yaw, 0, at.y);
     this.vehicle.spawnCount = spawns; // same place: the camera need not cut
   }
